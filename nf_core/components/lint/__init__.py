@@ -162,6 +162,33 @@ class ComponentLint(ComponentCommand):
         self.registry: tuple[str, ...] = (*registry, *user_registries)
         log.debug(f"Registries set to {self.registry}")
 
+    def _select_components(
+        self,
+        component_name: str | None,
+        *,
+        local: bool,
+        all_components: bool,
+    ) -> tuple[list[NFCoreComponent], list[NFCoreComponent]]:
+        """Select local and remote components matching the given lint target options."""
+        if not component_name:
+            return self.all_local_components, self.all_remote_components
+
+        if all_components:
+            raise LintExceptionError("You cannot specify a tool and request all tools to be linted.")
+
+        from nf_core.modules.modules_utils import filter_modules_by_name
+
+        candidates = self.all_local_components if local else self.all_remote_components
+        matched = filter_modules_by_name(candidates, component_name)
+        if local and not matched and not component_name.endswith(".nf"):
+            matched = [comp for comp in candidates if comp.component_name == f"{component_name}.nf"]
+
+        if not matched:
+            singular = self.component_type[:-1]
+            raise LintExceptionError(f"Could not find the specified {singular}: '{component_name}'")
+
+        return (matched, []) if local else ([], matched)
+
     @property
     def local_module_exclude_tests(self):
         return ["module_version", "module_changes", "modules_patch"]

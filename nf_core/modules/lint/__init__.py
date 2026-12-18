@@ -126,17 +126,8 @@ class ModuleLint(ComponentLint):
                 self.all_remote_components, component_type="modules", action="Lint"
             )
 
-        # Only lint the given module
-        if module:
-            if all_modules:
-                raise LintExceptionError("You cannot specify a tool and request all tools to be linted.")
-            local_modules = []
-            remote_modules = nf_core.modules.modules_utils.filter_modules_by_name(self.all_remote_components, module)
-            if len(remote_modules) == 0:
-                raise LintExceptionError(f"Could not find the specified module: '{module}'")
-        else:
-            local_modules = self.all_local_components
-            remote_modules = self.all_remote_components
+        # Select the requested module(s)
+        local_modules, remote_modules = self._select_components(module, local=local, all_components=all_modules)
 
         if self.repo_type == "modules":
             log.info(f"Linting modules repo: [magenta]'{self.directory}'")

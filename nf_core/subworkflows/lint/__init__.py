@@ -107,17 +107,10 @@ class SubworkflowLint(ComponentLint):
                 self.all_remote_components, component_type="subworkflows", action="Lint"
             )
 
-        # Only lint the given module
-        if subworkflow:
-            if all_subworkflows:
-                raise LintExceptionError("You cannot specify a tool and request all tools to be linted.")
-            local_subworkflows = []
-            remote_subworkflows = [s for s in self.all_remote_components if s.component_name == subworkflow]
-            if len(remote_subworkflows) == 0:
-                raise LintExceptionError(f"Could not find the specified subworkflow: '{subworkflow}'")
-        else:
-            local_subworkflows = self.all_local_components
-            remote_subworkflows = self.all_remote_components
+        # Select the requested subworkflow(s)
+        local_subworkflows, remote_subworkflows = self._select_components(
+            subworkflow, local=local, all_components=all_subworkflows
+        )
 
         if self.repo_type == "modules":
             log.info(f"Linting modules repo: [magenta]'{self.directory}'")
