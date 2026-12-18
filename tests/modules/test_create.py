@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 from unittest import mock
 
@@ -731,3 +732,41 @@ class TestModulesCreate(TestModules):
             meta_yml = yaml.safe_load(fh)
 
         assert meta_yml == expected_yml
+
+    @mock.patch("nf_core.utils.anaconda_package")
+    @mock.patch("nf_core.utils.get_biocontainer_tag")
+    @mock.patch("nf_core.components.components_utils.get_biotools_response")
+    @mock.patch("rich.prompt.Confirm.ask")
+    def test_modules_empty_template_todos(
+        self,
+        mock_rich_ask,
+        mock_biotools_response,
+        mock_biocontainer_tag,
+        mock_anaconda_package,
+    ):
+        """Test that --empty-template omits TODO comments from main.nf, environment.yml, and tests/main.nf.test."""
+        mock_biotools_response.return_value = {}
+        mock_biocontainer_tag.return_value = {}
+        mock_anaconda_package.return_value = {}
+        mock_rich_ask.return_value = False
+        module_dir = Path(self.nfcore_modules, "modules", "nf-core", "test")
+        for empty_template in (True, False):
+            with self.subTest(empty_template=empty_template):
+                if module_dir.exists():
+                    shutil.rmtree(module_dir)
+                module_create = nf_core.modules.create.ModuleCreate(
+                    self.nfcore_modules,
+                    "test",
+                    "@author",
+                    "process_cpus_single",
+                    has_meta=True,
+                    empty_template=empty_template,
+                    force=True,
+                )
+                module_create.create()
+                for rel_path in ("main.nf", "environment.yml", Path("tests", "main.nf.test")):
+                    content = (module_dir / rel_path).read_text()
+                    if empty_template:
+                        assert "TODO" not in content, f"Unexpected TODO in {rel_path}"
+                    else:
+                        assert "TODO" in content, f"Expected TODO in {rel_path}"
