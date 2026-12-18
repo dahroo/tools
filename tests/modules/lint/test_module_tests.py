@@ -158,6 +158,37 @@ class TestModuleTests(TestModules):
         assert len(module_lint.warned) >= 0
         assert module_lint.failed[0].lint_test == "test_snap_versions"
 
+    def test_modules_versions_not_last_snapshot_entry(self) -> None:
+        """Versions present in an earlier snapshot entry should pass regardless of key ordering (#3969)."""
+        snap_file = self.bpipe_test_module_path / "tests" / "main.nf.test.snap"
+        original_content = snap_file.read_text()
+        try:
+            snap = json.loads(original_content)
+            # Keep original test (with versions) first, and append a trailing stub test without versions
+            snap["my test - stub"] = {"content": [{"0": "stub_output"}]}
+            snap_file.write_text(json.dumps(snap))
+
+            module_lint = nf_core.modules.lint.ModuleLint(directory=self.nfcore_modules)
+            module_lint.lint(print_results=False, module="bpipe/test")
+            assert len(module_lint.failed) == 0, f"Linting failed with {[x.__dict__ for x in module_lint.failed]}"
+            assert any(r.lint_test == "test_snap_versions" for r in module_lint.passed)
+        finally:
+            snap_file.write_text(original_content)
+
+    def test_modules_empty_snapshot_object(self) -> None:
+        """An empty {} snapshot file should report test_snap_versions failure rather than crashing."""
+        snap_file = self.bpipe_test_module_path / "tests" / "main.nf.test.snap"
+        original_content = snap_file.read_text()
+        try:
+            snap_file.write_text("{}")
+
+            module_lint = nf_core.modules.lint.ModuleLint(directory=self.nfcore_modules)
+            module_lint.lint(print_results=False, module="bpipe/test")
+            assert len(module_lint.failed) == 1
+            assert module_lint.failed[0].lint_test == "test_snap_versions"
+        finally:
+            snap_file.write_text(original_content)
+
     def test_modules_empty_file_in_snapshot(self):
         """Test linting a nf-test module with an empty file sha sum in the test snapshot, which should make it fail (if it is not a stub)"""
         snap_file = self.bpipe_test_module_path / "tests" / "main.nf.test.snap"

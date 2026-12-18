@@ -226,7 +226,9 @@ def module_tests(_, module: NFCoreComponent, allow_missing: bool = False):
                                             snap_file,
                                         )
                                     )
-                            if "versions" in str(snap_content[test_name]) or "versions" in str(snap_content.keys()):
+                            if any(
+                                "versions" in str(snap_content[test_name]) for test_name in snap_content
+                            ) or "versions" in str(snap_content.keys()):
                                 module.passed.append(
                                     (
                                         "module_tests",
