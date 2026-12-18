@@ -199,10 +199,15 @@ def get_components_to_install(
                 for component in components:
                     if isinstance(component, dict):
                         component_name = list(component.keys())[0].lower()
+                        current_comp_dict = subworkflows if component_name in subworkflows else modules
+                        if component_name not in current_comp_dict:
+                            log.warning(
+                                f"Component '{component_name}' listed in '{sw_meta}' is not included in '{Path(subworkflow_dir, 'main.nf')}'."
+                            )
+                            continue
                         branch = component[component_name].get("branch")
                         git_remote = component[component_name]["git_remote"]
                         modules_repo = ModulesRepo(git_remote, branch=branch)
-                        current_comp_dict = subworkflows if component_name in subworkflows else modules
 
                         component_dict = {
                             "org_path": modules_repo.repo_path,

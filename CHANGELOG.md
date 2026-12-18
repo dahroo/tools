@@ -19,6 +19,7 @@
 
 ### Linting
 
+- Warn and skip instead of crashing with `KeyError` when a subworkflow `meta.yml` lists a remote component absent from `main.nf`. ([#PRNUM](https://github.com/nf-core/tools/pull/PRNUM))
 - make pipelines linting, including ro-create also work offline ([#4585](https://github.com/nf-core/tools/pull/4585))
 - respect `skip_features` for `files_unchanged` tests ([#4596](https://github.com/nf-core/tools/pull/4596))
 - accept axis-decomposed `process_cpus_*`, `process_mem_*` and `process_time_*` labels alongside the legacy combined labels ([#4265](https://github.com/nf-core/tools/pull/4265))

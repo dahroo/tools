@@ -65,6 +65,33 @@ def test_get_components_to_install_mixed_includes(tmp_path):
     assert sw_names == {"vcf_gather_bcftools", "bam_markduplicates"}
 
 
+def test_get_components_to_install_meta_component_not_in_main_nf(tmp_path, caplog):
+    """Remote components listed in meta.yml but absent from main.nf warn instead of raising KeyError (#3844)."""
+    (tmp_path / "main.nf").write_text("include { SAMTOOLS_SORT } from '../../../modules/nf-core/samtools/sort'\n")
+    (tmp_path / "meta.yml").write_text(
+        "components:\n"
+        "  - samtools/sort:\n"
+        f"      git_remote: {FORK_REMOTE_URL}\n"
+        "      branch: main\n"
+        "  - samtools/faidx:\n"
+        f"      git_remote: {NF_CORE_MODULES_REMOTE}\n"
+    )
+    fake_repo = mock.Mock(repo_path="organization")
+    with (
+        mock.patch("nf_core.components.components_utils.ModulesRepo", return_value=fake_repo) as mock_repo,
+        caplog.at_level("WARNING"),
+    ):
+        modules, subworkflows = nf_core.components.components_utils.get_components_to_install(tmp_path)
+
+    assert len(modules) == 1
+    assert modules[0]["name"] == "samtools/sort"
+    assert modules[0]["git_remote"] == FORK_REMOTE_URL
+    assert modules[0]["org_path"] == "organization"
+    assert subworkflows == []
+    mock_repo.assert_called_once_with(FORK_REMOTE_URL, branch="main")
+    assert "samtools/faidx" in caplog.text
+
+
 @pytest.mark.parametrize(
     ("component", "expected"),
     [
