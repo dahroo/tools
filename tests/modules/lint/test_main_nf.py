@@ -762,6 +762,46 @@ process TEST_PROCESS {
     assert "meta" in output_keys, f"Expected 'meta' without spaces in output, got {output_keys}"
 
 
+def test_get_outputs_brace_expansion_and_quotes(tmp_path):
+    """Brace-expanded and quoted output paths without parentheses must not split on inner commas (#3901)."""
+    main_nf_content = """
+process TRIDENT_FETCH {
+    input:
+    val(meta)
+
+    output:
+    path output_archive/*/*.{bed,bim,fam}, emit: geno
+    path "output_archive/*/*.{bed,bim,fam}", emit: geno_quoted
+    path "a,b/{c,d}.txt", emit: comma_in_quotes
+    path("output_archive/*/*.{bed,bim,fam}"), emit: geno_paren
+    path output_archive/*/*.{a,{b,c}}, emit: nested_braces
+
+    script:
+    "echo test"
+}
+"""
+    (tmp_path / "main.nf").write_text(main_nf_content)
+    component = NFCoreComponent(
+        component_name="trident/fetch",
+        repo_url=None,
+        component_dir=tmp_path,
+        repo_type="modules",
+        base_dir=tmp_path,
+        component_type="modules",
+        remote_component=False,
+    )
+    component.get_outputs_from_main_nf()
+
+    assert component.outputs["geno"] == [{"output_archive/*/*.{bed,bim,fam}": {"_keyword": "path"}}]
+    assert component.outputs["geno_quoted"] == [{'"output_archive/*/*.{bed,bim,fam}"': {"_keyword": "path"}}]
+    assert component.outputs["comma_in_quotes"] == [{'"a,b/{c,d}.txt"': {"_keyword": "path"}}]
+    assert component.outputs["geno_paren"] == [{'"output_archive/*/*.{bed,bim,fam}"': {"_keyword": "path"}}]
+    assert component.outputs["nested_braces"] == [{"output_archive/*/*.{a,{b,c}}": {"_keyword": "path"}}]
+    assert component._extract_value("output_archive/*/*.{bed,bim,fam}, emit: geno", split_on_comma=True) == (
+        "output_archive/*/*.{bed,bim,fam}"
+    )
+
+
 def test_get_topics_version_yml_path_no_parens(tmp_path):
     """Test that path "versions.yml" (without parentheses) with topic: versions is correctly parsed"""
     main_nf_content = """

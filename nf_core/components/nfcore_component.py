@@ -271,21 +271,23 @@ class NFCoreComponent:
         if not rest:
             return None
 
-        # Mode 1: Split on comma (for extracting parameter name from "param, option: value")
-        if split_on_comma:
+        # Mode 1: Split on first comma/newline outside quotes and brace expansions
+        # (used for both split_on_comma=True and unparenthesized values like
+        # `path output_archive/*/*.{bed,bim,fam}, emit: geno`).
+        if split_on_comma or not rest.startswith("("):
             in_quote = None
+            brace_depth = 0
             for i, char in enumerate(rest):
                 if char in ('"', "'") and (i == 0 or rest[i - 1] != "\\"):
                     in_quote = char if in_quote is None else (None if in_quote == char else in_quote)
-                elif char == "," and in_quote is None:
-                    return rest[:i].strip()
+                elif in_quote is None:
+                    if char == "{":
+                        brace_depth += 1
+                    elif char == "}" and brace_depth > 0:
+                        brace_depth -= 1
+                    elif char in (",", "\n") and brace_depth == 0:
+                        return rest[:i].strip()
             return rest.strip()
-
-        # Mode 2: Extract value within parentheses (for val(foo), path(bar), eval(...))
-        if not rest.startswith("("):
-            # No parentheses, extract until comma or newline
-            match = re.match(r"([^,\n]*)", rest)
-            return match.group(1).strip() if match else None
 
         # Find matching closing parentheses, respecting quotes
         # If content starts with a quote, only extract the quoted value (ignoring modifiers like "hidden: true")

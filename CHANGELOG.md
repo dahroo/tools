@@ -25,6 +25,7 @@
 
 ### Modules
 
+- Preserve brace-expanded and quoted output paths containing commas in `NFCoreComponent._extract_value()` so `nf-core modules lint --fix` does not mangle `meta.yml` entries. ([#PRNUM](https://github.com/nf-core/tools/pull/PRNUM))
 - Add license header to module and subworkflow `main.nf` templates ([#4511](https://github.com/nf-core/tools/pull/4511))
 - make `nf-core modules bump-version` also update the version in the snapshot ([#4583](https://github.com/nf-core/tools/pull/4583))
 - Fix lint and update crash when a module patch removes `---` ([#4617](https://github.com/nf-core/tools/pull/4617))
