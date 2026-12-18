@@ -257,7 +257,7 @@ class ComponentCommand:
                     modules_json.modules_json["repos"][self.modules_repo.remote_url]["modules"][
                         self.modules_repo.repo_path
                     ][module_name]["patch"] = str(patch_path.relative_to(self.directory.resolve()))
-                modules_json.dump()
+                modules_json.dump(run_prettier=True)
 
     def check_if_in_include_stmts(self, component_path: str) -> dict[str, list[dict[str, int | str]]]:
         """

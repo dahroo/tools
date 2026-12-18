@@ -74,9 +74,12 @@ class ModulesJson:
     def __repr__(self):
         return self.__str__()
 
-    def create(self) -> None:
+    def create(self, run_prettier: bool = True) -> None:
         """
         Creates the modules.json file from the modules and subworkflows installed in the pipeline directory
+
+        Args:
+            run_prettier (bool): Whether to format the written modules.json with prettier.
 
         Raises:
             UserWarning: If the creation fails
@@ -122,7 +125,7 @@ class ModulesJson:
 
         # write the modules.json file and assign it to the object
         self.modules_json = new_modules_json
-        self.dump()
+        self.dump(run_prettier=run_prettier)
 
     def get_component_names_from_repo(
         self, repos: dict[str, dict[str, dict[str, dict[str, dict[str, str | list[str]]]]]], directory: Path
@@ -647,7 +650,7 @@ class ModulesJson:
         except UserWarning:
             log.info("The 'modules.json' file is not up to date. Recreating the 'modules.json' file.")
             dump_modules_json = True
-            self.create()
+            self.create(run_prettier=False)
 
         # Get unsynced components
         (

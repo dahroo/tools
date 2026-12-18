@@ -2,6 +2,7 @@ import copy
 import json
 import shutil
 from pathlib import Path
+from unittest import mock
 
 from nf_core.components.constants import (
     NF_CORE_MODULES_DEFAULT_BRANCH,
@@ -246,3 +247,26 @@ class TestModulesCreate(TestModules):
         mod_json_obj_new.check_up_to_date()
         mod_json_new = mod_json_obj_new.get_modules_json()
         assert mod_json_orig == mod_json_new
+
+    def test_mod_json_create_runs_prettier(self):
+        """ModulesJson.create() formats modules.json with prettier by default (#4177)."""
+        mod_json_obj = ModulesJson(self.pipeline_dir)
+        with mock.patch.object(mod_json_obj, "dump") as mock_dump:
+            mod_json_obj.create()
+        mock_dump.assert_called_once_with(run_prettier=True)
+
+        with mock.patch.object(mod_json_obj, "dump") as mock_dump:
+            mod_json_obj.create(run_prettier=False)
+        mock_dump.assert_called_once_with(run_prettier=False)
+
+    def test_check_patch_paths_runs_prettier(self):
+        """Rewriting patch paths formats modules.json with prettier (#4177)."""
+        from nf_core.components.components_command import ComponentCommand
+
+        cmd = ComponentCommand(component_type="modules", directory=self.pipeline_dir, no_prompts=True)
+        patch_path = self.pipeline_dir / "modules" / "nf-core" / "fastqc" / "fastqc.diff"
+        patch_path.parent.mkdir(parents=True, exist_ok=True)
+        patch_path.write_text("--- a/modules/nf-core/modules/fastqc/main.nf\n")
+        with mock.patch("nf_core.components.components_command.ModulesJson.dump") as mock_dump:
+            cmd.check_patch_paths(patch_path, "fastqc")
+        mock_dump.assert_called_once_with(run_prettier=True)
