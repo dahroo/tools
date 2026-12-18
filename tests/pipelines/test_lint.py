@@ -75,6 +75,32 @@ class TestPipelinesLint(TestLint):
         assert len(lint_obj.failed) == 0
         assert len(lint_obj.ignored) == len(lint_obj.lint_tests)
 
+    def test_load_lint_config_release_only_tests(self) -> None:
+        """Release-only lint keys like included_configs are recognised even when release_mode=False."""
+        new_pipeline = self._make_pipeline_copy()
+        config_dict = {
+            "repository_type": "pipeline",
+            "lint": {"included_configs": False, "version_consistency": False},
+        }
+        with open(Path(new_pipeline, ".nf-core.yml"), "w") as fh:
+            yaml.dump(config_dict, fh)
+
+        lint_obj = nf_core.pipelines.lint.PipelineLint(new_pipeline, release_mode=False)
+        with self.assertNoLogs("nf_core.pipelines.lint", level="WARNING"):
+            assert lint_obj._load_lint_config()
+        assert lint_obj.lint_config is not None
+        assert lint_obj.lint_config.included_configs is False
+        assert lint_obj.lint_config.version_consistency is False
+        assert "included_configs" not in lint_obj.lint_tests
+        assert "version_consistency" not in lint_obj.lint_tests
+
+        # Confirm --release mode runs still recognise and ignore them
+        lint_obj_release = nf_core.pipelines.lint.PipelineLint(new_pipeline, release_mode=True)
+        with self.assertNoLogs("nf_core.pipelines.lint", level="WARNING"):
+            assert lint_obj_release._load_lint_config()
+        assert "included_configs" in lint_obj_release.lint_tests
+        assert "version_consistency" in lint_obj_release.lint_tests
+
     @with_temporary_folder
     def test_json_output(self, tmp_dir):
         """
